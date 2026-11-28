@@ -81,7 +81,7 @@ CSS_JS = r"""<!--dest--><style data-dest>
 ::highlight(gf-pen){background:rgba(255,196,40,.38)}
 @keyframes gf-flash{0%,60%{box-shadow:0 0 0 6px rgba(255,196,40,.55)}100%{box-shadow:0 0 0 0 rgba(255,196,40,0)}}
 mark.gf.gf-ir{animation:gf-flash 1.8s ease-out 1}
-html.gf-pen-on #app,html.gf-modo.gf-pen-hover #app{touch-action:none}
+html.gf-pen-on #app,html.gf-modo.gf-pen-hover #app,html.gf-modo.gf-dedo #app{touch-action:none}
 .xm-tinta{position:fixed;left:0;top:0;pointer-events:none;z-index:40}
 .xm-cn{position:fixed;right:14px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:9997;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:calc(100vw - 28px);font:700 13px Lato,system-ui,sans-serif}
 .xm-cn button{background:#070707;color:#E6E6EA;border:1px solid #323745;border-radius:999px;padding:8px 14px;min-height:40px;font:700 13px Lato,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.55)}
@@ -120,7 +120,8 @@ function caret(x,y){var r=null;try{if(document.caretRangeFromPoint)r=document.ca
 var d=null,penT=0,hv=0;
 window.__penDown=false;
 function marca(){R.classList.add("gf-pen-hover")}
-function pen(e){return e.pointerType==="pen"}
+function dedo(){try{return localStorage.getItem("xm-caneta-dedo")==="1"}catch(e){return false}}
+function pen(e){return e.pointerType==="pen"||(e.pointerType==="touch"&&e.isPrimary!==false&&modo()&&dedo())}
 function ordena(a,b){var r=document.createRange();if(a.compareBoundaryPoints(Range.START_TO_START,b)<=0){r.setStart(a.startContainer,a.startOffset);r.setEnd(b.startContainer,b.startOffset)}else{r.setStart(b.startContainer,b.startOffset);r.setEnd(a.startContainer,a.startOffset)}return r}
 function pre(r){try{if(window.CSS&&CSS.highlights&&window.Highlight){if(r)CSS.highlights.set("gf-pen",new Highlight(r));else CSS.highlights.delete("gf-pen")}}catch(e){}}
 function fim(){d=null;pre(null);R.classList.remove("gf-pen-on");setTimeout(function(){window.__penDown=false},120)}
@@ -190,16 +191,17 @@ setInterval(function(){if(!app())return;var b=app().getBoundingClientRect(),s=ch
 /* botão Caneta */
 var UI=null;
 function ui(){if(UI||!document.body)return;UI=document.createElement("div");UI.className="xm-cn";
-  UI.innerHTML='<button type="button" class="xm-cn-t" aria-label="Modo caneta" title="Modo caneta: grifar ou escrever à mão com a caneta (Apple Pencil, S Pen…)">✎ Caneta</button><div class="xm-cn-b"><button type="button" data-f="g">Grifar</button><button type="button" data-f="w">Escrever</button><button type="button" data-f="b">Borracha</button><button type="button" class="xm-cn-cor" data-cor aria-label="Cor da tinta"></button><button type="button" data-u>Desfazer</button><button type="button" data-l>Limpar página</button></div>';
+  UI.innerHTML='<button type="button" class="xm-cn-t" aria-label="Modo caneta" title="Modo caneta: grifar ou escrever à mão com a caneta (Apple Pencil, S Pen…)">✎ Caneta</button><div class="xm-cn-b"><button type="button" data-f="g">Grifar</button><button type="button" data-f="w">Escrever</button><button type="button" data-f="b">Borracha</button><button type="button" class="xm-cn-cor" data-cor aria-label="Cor da tinta"></button><button type="button" data-dedo title="Para caneta comum (capacitiva) ou sem caneta: o dedo escreve e grifa, e a página só rola pelos botões ou desligando">Dedo rola</button><button type="button" data-u>Desfazer</button><button type="button" data-l>Limpar página</button></div>';
   document.body.appendChild(UI);
   UI.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
     if(b.classList.contains("xm-cn-t")){gset(LM,modo()?"0":"1");pinta();return}
     if(b.dataset.f){gset(LF,b.dataset.f);pinta();return}
     if(b.hasAttribute("data-cor")){gset(LC,String((cor()+1)%COR.length));pinta();return}
+    if(b.hasAttribute("data-dedo")){gset("xm-caneta-dedo",dedo()?"0":"1");pinta();return}
     if(b.hasAttribute("data-u")){var o=tload(),k=chave();if(o[k]&&o[k].length){o[k].pop();tsave(o);desenha()}return}
     if(b.hasAttribute("data-l")){if(b.dataset.q){delete b.dataset.q;b.textContent="Limpar página";var o2=tload();delete o2[chave()];tsave(o2);desenha()}else{b.dataset.q="1";b.textContent="Apagar tudo?";setTimeout(function(){if(b.dataset.q){delete b.dataset.q;b.textContent="Limpar página"}},3000)}return}});
   pinta()}
-function pinta(){if(!UI)return;var on=modo(),f=ferr();UI.dataset.on=on?"1":"0";UI.dataset.ferr=f;R.classList.toggle("gf-modo",on);if(on)R.dataset.caneta="1";
+function pinta(){if(!UI)return;var on=modo(),f=ferr();UI.dataset.on=on?"1":"0";UI.dataset.ferr=f;R.classList.toggle("gf-modo",on);R.classList.toggle("gf-dedo",on&&dedo());var db=UI.querySelector("[data-dedo]");db.textContent=dedo()?"Dedo escreve":"Dedo rola";db.setAttribute("aria-pressed",dedo());if(on)R.dataset.caneta="1";
   var t=UI.querySelector(".xm-cn-t");t.setAttribute("aria-pressed",on);t.textContent=on?"✎ Caneta ligada":"✎ Caneta";
   UI.querySelectorAll("[data-f]").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.f===f)});UI.querySelector("[data-cor]").style.setProperty("--c",COR[cor()])}
 ui();addEventListener("DOMContentLoaded",ui);
