@@ -288,7 +288,7 @@ var a=document.createElement("a");a.href="#treinar";a.dataset.view="treinar";a.i
 var V=document.createElement("div");V.className="view";V.id="v-treinar";V.hidden=true;V.setAttribute("aria-label","Questões para treinar");vc.after(V);
 var KEY="medaj-"+PER.id+"-treino",H={};try{H=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
 function grava(){try{localStorage.setItem(KEY,JSON.stringify(H))}catch(e){}}
-var ITENS=null,CARREGA=null,F={g:"",d:"",t:""},S=null;
+var ITENS=null,CARREGA=null,F={g:"",d:"",t:"",s:"",n:"10"},S=null,ER=[];
 function esc(x){return String(x==null?"":x)}
 function strip(x){return String(x||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()}
 function carrega(){if(ITENS)return Promise.resolve();if(CARREGA)return CARREGA;
@@ -304,44 +304,54 @@ function coleta(){var meta={};(PER.aulas||[]).forEach(function(x){meta[x.id]=x})
     else if(b.t==="q")(b.v||[]).forEach(function(q,ii){out.push({id:sec.id+":"+bi+":"+ii,k:"q",g:gr,d:disc,aula:strip(sec.title),ja:ja,q:q.q,a:"<p>"+q.a+"</p>"})});
     else if(b.t==="lance")out.push({id:sec.id+":"+bi,k:"q",g:gr,d:disc,aula:strip(sec.title),ja:ja,q:b.q,a:"<p>"+b.a+"</p>"})})})});
  ITENS=out}
-function pool(){return (ITENS||[]).filter(function(i){return (!F.g||i.g===F.g)&&(!F.d||i.d===F.d)&&(!F.t||(F.t==="p"?i.k==="p":i.k==="q"))})}
+function pool(){return (ITENS||[]).filter(function(i){var h=H[i.id];return (!F.g||i.g===F.g)&&(!F.d||i.d===F.d)&&(!F.t||(F.t==="p"?i.ja:!i.ja))&&(!F.s||(F.s==="n"?!h:F.s==="e"?(h&&!h[0]):(h&&h[0])))})}
+function porProva(){var m={};ITENS.forEach(function(i){if(!i.ja)return;var k=i.g||"Geral",o=m[k]||(m[k]={t:0,v:0,a:0}),h=H[i.id];o.t++;if(h){o.v++;if(h[0])o.a++}});var ks=Object.keys(m).sort();if(!ks.length)return "";return '<div class="tr-pp"><span>Já caiu em prova · seu desempenho</span>'+ks.map(function(k){var o=m[k];return '<div class="tr-pr"><b>'+k+'</b><div class="tr-bar2"><i class="v" style="width:'+(o.v*100/o.t)+'%"></i><i class="a" style="width:'+(o.a*100/o.t)+'%"></i></div><em>'+o.a+" certas de "+o.v+" treinadas · "+o.t+" no total</em></div>"}).join("")+"</div>"}
 function opts(campo,filtrarPor){var m={};(ITENS||[]).forEach(function(i){if(i[campo])m[i[campo]]=(m[i[campo]]||0)+1});return Object.keys(m).sort()}
 function chips(rot,campo,lista,fmt){return '<div class="tr-row"><span>'+rot+'</span><button type="button" class="tr-chip" data-f="'+campo+'" data-v="" aria-pressed="'+(F[campo]===""?"true":"false")+'">Todas</button>'+lista.map(function(x){return '<button type="button" class="tr-chip" data-f="'+campo+'" data-v="'+x[0]+'" aria-pressed="'+(F[campo]===x[0]?"true":"false")+'">'+x[1]+'</button>'}).join("")+"</div>"}
 function resumo(){var v=0,ac=0,tot=ITENS.length;ITENS.forEach(function(i){var h=H[i.id];if(h){v++;if(h[0])ac++}});return {tot:tot,v:v,ac:ac}}
 function home(){
  if(!ITENS){V.innerHTML='<p class="tr-vazio">Carregando as questões…</p>';return}
  if(!ITENS.length){V.innerHTML='<div class="tr-head"><h2>Questões para treinar</h2></div><p class="tr-vazio">Este período ainda não tem questões. Elas aparecem aqui assim que as apostilas chegarem.</p>';return}
- var r=resumo(),pl=pool(),np=ITENS.filter(function(i){return i.k==="p"}).length;
+ var r=resumo(),pl=pool(),np=ITENS.filter(function(i){return i.k==="p"}).length,nj=ITENS.filter(function(i){return i.ja}).length;
  var gs=opts("g").map(function(x){return [x,x]}),ds=opts("d").map(function(x){return [x,x]});
  var h='<div class="tr-head"><h2>Questões para treinar</h2><p>Casos e perguntas no modelo das provas antigas. Responda de cabeça, confira a resposta comentada e diga se acertou.</p></div>';
  h+='<div class="tr-stats"><div><b>'+r.tot+'</b><span>questões</span></div><div><b>'+r.v+'</b><span>já treinadas</span></div><div><b>'+(r.v?Math.round(r.ac*100/r.v)+"%":"–")+'</b><span>acerto</span></div></div>';
- h+='<div class="tr-fil">';
+ h+=porProva();h+='<div class="tr-fil">';
  if(gs.length>1)h+=chips("Prova","g",gs);
  if(ds.length>1)h+=chips("Disciplina","d",ds);
- if(np)h+=chips("Tipo","t",[["p","Casos de prova"],["q","Perguntas"]]);
+ if(nj)h+=chips("Origem","t",[["p","Já caiu em prova ("+nj+")"],["q","Treino ("+(r.tot-nj)+")"]]);
+ h+=chips("Situação","s",[["n","Ainda não treinadas"],["e","Para rever (erradas)"],["a","Acertadas"]]);
+ h+='<div class="tr-row"><span>Quantidade</span>'+[["10","10"],["20","20"],["999","Todas"]].map(function(x){return '<button type="button" class="tr-chip" data-f="n" data-v="'+x[0]+'" aria-pressed="'+(F.n===x[0]?"true":"false")+'">'+x[1]+"</button>"}).join("")+"</div>";
  h+="</div>";
- h+='<button type="button" class="tr-go" data-go'+(pl.length?"":" disabled")+'>Treinar '+Math.min(10,pl.length)+' questões</button>';
- h+='<p class="tr-cob">'+pl.length+' no filtro atual · '+np+' casos de prova antiga e '+(r.tot-np)+' perguntas neste período</p>';
+ h+='<button type="button" class="tr-go" data-go'+(pl.length?"":" disabled")+'>Treinar '+Math.min(+F.n||10,pl.length)+' questões</button>';
+ h+='<p class="tr-cob">'+pl.length+' no filtro atual · '+nj+' já caíram em prova e '+(r.tot-nj)+' são treino neste período</p>';
  V.innerHTML=h}
 function sorteia(){var pl=pool().map(function(i){var h=H[i.id];return {i:i,s:(h?(h[0]?2+h[1]/1e13:1):0)+Math.random()*.5}});
- pl.sort(function(x,y){return x.s-y.s});return pl.slice(0,10).map(function(x){return x.i})}
+ pl.sort(function(x,y){return x.s-y.s});return pl.slice(0,+F.n||10).map(function(x){return x.i})}
 function pergunta(){var it=S.l[S.n];
  var h='<div class="tr-top"><span class="n">'+(S.n+1)+" / "+S.l.length+'</span><div class="tr-bar"><i style="width:'+(S.n*100/S.l.length)+'%"></i></div><button type="button" class="tr-sair" data-sair>Sair</button></div>';
- h+='<article class="tr-card"><div class="tr-meta">'+(it.ja?'<span class="tr-tag">já caiu</span>':'<span class="tr-tag t2">treino</span>')+'<span>'+esc(it.d)+(it.g?" · "+it.g:"")+"</span></div>";
+ h+='<article class="tr-card"><div class="tr-meta">'+(it.ja?'<span class="tr-tag">já caiu</span>'+(it.src?'<span class="tr-src">'+esc(strip(it.src))+'</span>':''):'<span class="tr-tag t2">treino</span>')+'<span>'+esc(it.d)+(it.g?" · "+it.g:"")+"</span></div>";
  h+='<p class="tr-q">'+it.q+"</p>"+(it.ask?'<p class="tr-ask">'+it.ask+"</p>":"");
- h+='<button type="button" class="tr-show" data-show>Mostrar resposta</button><div class="tr-ans" hidden>'+it.a+'</div><div class="tr-rate" hidden><button type="button" class="no" data-r="0">Errei</button><button type="button" class="ok" data-r="1">Acertei</button></div></article>';
+ h+='<div class="tr-acts"><button type="button" class="tr-show" data-show>Mostrar resposta</button><button type="button" class="tr-pula" data-pula>Pular</button></div><div class="tr-ans" hidden>'+it.a+'</div><div class="tr-rate" hidden><button type="button" class="no" data-r="0">Errei</button><button type="button" class="ok" data-r="1">Acertei</button></div></article>';
  V.innerHTML=h;window.scrollTo({top:0})}
 function fim(){var ac=S.l.filter(function(i){return S.r[i.id]}).length,er=S.l.filter(function(i){return !S.r[i.id]});
- var h='<div class="tr-card tr-res"><div class="big">'+ac+" / "+S.l.length+"</div><p>"+(ac===S.l.length?"Sem erros. Bora para a próxima rodada.":er.length>S.l.length/2?"Vale rever as apostilas dos temas abaixo e tentar de novo.":"Boa rodada. As erradas voltam primeiro nas próximas.")+"</p>";
+ ER=er;var h='<div class="tr-card tr-res"><div class="big">'+ac+" / "+S.l.length+"</div><p>"+(ac===S.l.length?"Sem erros. Bora para a próxima rodada.":er.length>S.l.length/2?"Vale rever as apostilas dos temas abaixo e tentar de novo.":"Boa rodada. As erradas voltam primeiro nas próximas.")+"</p>";
  if(er.length)h+='<ul class="tr-erros">'+er.map(function(i){return "<li><b>"+esc(i.d)+":</b> "+esc(strip(i.q).slice(0,110))+(strip(i.q).length>110?"…":"")+"</li>"}).join("")+"</ul>";
- h+='<div class="tr-btns"><button type="button" class="tr-go" data-go>Treinar de novo</button><button type="button" class="tr-chip" data-sair>Mudar filtros</button></div></div>';
+ h+='<div class="tr-btns">'+(er.length?'<button type="button" class="tr-go" data-redo>Refazer só as erradas ('+er.length+')</button>':'')+'<button type="button" class="tr-go" data-go>Treinar de novo</button><button type="button" class="tr-chip" data-sair>Mudar filtros</button></div></div>';
  V.innerHTML=h;S=null;window.scrollTo({top:0})}
 V.addEventListener("click",function(e){var t=e.target;if(!t.closest)return;
  var c=t.closest("[data-f]");if(c){F[c.dataset.f]=c.dataset.v;home();return}
+ if(t.closest("[data-redo]")){if(!ER.length)return;S={l:ER.slice(),n:0,r:{}};pergunta();return}
+ if(t.closest("[data-pula]")&&S){S.l.push(S.l.splice(S.n,1)[0]);pergunta();return}
  if(t.closest("[data-go]")){var l=sorteia();if(!l.length)return;S={l:l,n:0,r:{}};pergunta();return}
  if(t.closest("[data-sair]")){S=null;home();return}
- if(t.closest("[data-show]")){var b=t.closest("[data-show]");b.hidden=true;V.querySelector(".tr-ans").hidden=false;V.querySelector(".tr-rate").hidden=false;return}
- var r=t.closest("[data-r]");if(r&&S){var it=S.l[S.n],ok=r.dataset.r==="1";S.r[it.id]=ok;H[it.id]=[ok?1:0,Date.now()];grava();S.n++;if(S.n>=S.l.length)fim();else pergunta()}});
+ if(t.closest("[data-show]")){var b=t.closest("[data-show]");b.parentNode.hidden=true;V.querySelector(".tr-ans").hidden=false;V.querySelector(".tr-rate").hidden=false;return}
+ var r=t.closest("[data-r]");if(r&&S&&!S.w){var SS=S,it=S.l[S.n],ok=r.dataset.r==="1";S.w=1;SS.r[it.id]=ok;H[it.id]=[ok?1:0,Date.now()];grava();
+  r.classList.add("sel");var cd=V.querySelector(".tr-card");if(cd){cd.classList.add(ok?"fb-ok":"fb-no");cd.insertAdjacentHTML("beforeend",'<p class="tr-fbm '+(ok?"ok":"no")+'">'+(ok?"Acerto anotado. Esta volta só depois das outras.":"Anotada para rever: volta primeiro nas próximas rodadas.")+"</p>")}
+  setTimeout(function(){if(S!==SS)return;S.w=0;S.n++;if(S.n>=S.l.length)fim();else pergunta()},matchMedia("(prefers-reduced-motion:reduce)").matches?0:650)}});
+addEventListener("keydown",function(e){if(location.hash!=="#treinar"||!S||S.w||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||""))return;
+ var k=e.key.toLowerCase(),s=V.querySelector("[data-show]"),rt=V.querySelector(".tr-rate"),vis=rt&&!rt.hidden;
+ if(k==="m"&&s&&!s.parentNode.hidden)s.click();else if(vis&&(k==="a"||k==="1"))rt.querySelector(".ok").click();else if(vis&&(k==="e"||k==="2"))rt.querySelector(".no").click();else if(k==="p"&&!vis){var pb=V.querySelector("[data-pula]");pb&&pb.click()}});
 function mostra(){var on=location.hash==="#treinar";
  if(!on){return}
  document.querySelectorAll(".view").forEach(function(x){x.hidden=x!==V});
