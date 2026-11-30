@@ -948,7 +948,7 @@ function slRefs(root){root.querySelectorAll(".slx").forEach(e=>{e.classList.add(
     else openVW(dk,deckTot(dk),ns[0],ns)})}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-modo]");if(!b)return;setModo(b.dataset.modo);route()});
 
-async function livro(cid,bi,pi,c,D,s,PG){
+async function livro(cid,bi,pi,c,D,s,PG,want){
   document.body.classList.add("bookmode");CUR={deck:s.deck||null,tot:s.nsl||deckTot(s.deck),multi:!s.deck&&JSON.stringify(s.blocks).includes('class=\\"slx')};
   const nb=bi<D.sections.length-1?D.sections[bi+1]:null;
   let h=`<div class="bk-head"><span class="kick">${esc(c.nome+" · "+(s.av||c.av))}</span>${modoHtml("livro")}</div><div class="book" id="bk"><div class="cols" id="cols">`;
@@ -971,6 +971,7 @@ async function livro(cid,bi,pi,c,D,s,PG){
     N=Math.max(1,Math.round((cols.scrollWidth+G)/(W+G)));
     if(ch!=null){const el=cols.querySelector(`[data-ch="${ch}"]`);show(el?pageOf(el):0,false)}else show(Math.min(k,N-1),false)}
   layout(pi>0?pi:null);if(!(pi>0))show(0,false);
+  {const p=PG[pi],j=p&&want!=null?p.raw.indexOf(want):-1;if(j>0){const t=String(p.titles[j]).trim(),e=[...cols.querySelectorAll(`[data-ch="${pi}"] h2`)].find(x=>x.textContent.trim()===t);if(e)show(pageOf(e),false)}}   /*v158: no modo livro, o QR abre na página da seção pedida*/
   $("bkP").onclick=()=>show(k-1);$("bkF").onclick=()=>show(k+1);
   cols.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const el=cols.querySelector(`[data-ch="${b.dataset.go}"]`);if(el)show(pageOf(el))});
   cols.addEventListener("click",e=>{if(e.target.closest(".rv,.opt"))setTimeout(()=>{const at=k;layout();show(at,false)},0)});
@@ -988,7 +989,7 @@ addEventListener("resize",()=>{if(onresize)onresize()});
 
 async function aula(cid,bi,pi){const c=CAT(cid);if(!c)return home();const D=await need(c);const s=D.sections[bi];if(!s)return home();
   const PG=pages(s.blocks);const want=pi||0;pi=pgAt(PG,want);const pg=PG[pi];
-  onkey=null;onresize=null;CUR={deck:s.deck||null,tot:s.nsl||deckTot(s.deck),multi:!s.deck&&JSON.stringify(s.blocks).includes('class=\\"slx')};if(MODO()==="livro")return livro(cid,bi,pi,c,D,s,PG);
+  onkey=null;onresize=null;CUR={deck:s.deck||null,tot:s.nsl||deckTot(s.deck),multi:!s.deck&&JSON.stringify(s.blocks).includes('class=\\"slx')};if(MODO()==="livro")return livro(cid,bi,pi,c,D,s,PG,want);
   document.body.classList.remove("bookmode");
   DOC={tot:{}};if(s.deck&&s.nsl)DOC.tot[s.deck]=s.nsl;
   VISTO[s.id]=VISTO[s.id]||{};VISTO[s.id][pg.i]=1;VISTO[s.id].last=pg.i;save("vistas",VISTO);
@@ -1009,7 +1010,7 @@ async function aula(cid,bi,pi){const c=CAT(cid);if(!c)return home();const D=awai
   slRefs(app);
   $("lida").onclick=()=>{if(LIDAS[s.id])delete LIDAS[s.id];else LIDAS[s.id]=Date.now();try{localStorage.setItem(LS("lidas"),JSON.stringify(LIDAS))}catch(e){}
     $("lida").setAttribute("aria-pressed",!!LIDAS[s.id]);$("lida").textContent=LIDAS[s.id]?"✓ Lida":"Marcar a aula como lida"};
-  window.scrollTo(0,0);{const k=pg.raw.indexOf(want);if(k>0){const t=pg.titles[k],e=[...app.querySelectorAll("h2")].find(x=>x.textContent.trim()===String(t).trim());if(e)setTimeout(()=>e.scrollIntoView({block:"start"}),80)}}ladoApply()}   /*30/11: QR do caderno rola até a seção pedida*/
+  window.scrollTo(0,0);{const k=pg.raw.indexOf(want);if(k>0){const t=String(pg.titles[k]).trim(),H0=location.hash;let mx=0;const st=()=>{mx=1};["wheel","touchstart","keydown"].forEach(n=>addEventListener(n,st,{once:true,passive:true}));const go=()=>{if(mx||location.hash!==H0)return;const e=[...document.querySelectorAll("#app h2")].find(x=>x.textContent.trim()===t);if(e)e.scrollIntoView({block:"start"})};[80,450,1100].forEach(d=>setTimeout(go,d))}}ladoApply()}   /*30/11 (v158): QR do caderno rola até a seção pedida; repete até 1,1 s para vencer imagens e reflows, e para se a pessoa rolar*/
 
 async function fontes(cid,bi){document.body.classList.remove("bookmode");onkey=null;onresize=null;const c=CAT(cid);if(!c)return home();const D=await need(c);const s=D.sections[bi];if(!s)return home();
   const seen=new Set(),R=[];const add=(t,u)=>{if(!u||seen.has(u))return;seen.add(u);R.push([t,u])};
