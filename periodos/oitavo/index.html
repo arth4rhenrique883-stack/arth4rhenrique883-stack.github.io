@@ -987,7 +987,7 @@ document.addEventListener("keydown",e=>{if(onkey)onkey(e)});
 addEventListener("resize",()=>{if(onresize)onresize()});
 
 async function aula(cid,bi,pi){const c=CAT(cid);if(!c)return home();const D=await need(c);const s=D.sections[bi];if(!s)return home();
-  const PG=pages(s.blocks);pi=pgAt(PG,pi||0);const pg=PG[pi];
+  const PG=pages(s.blocks);const want=pi||0;pi=pgAt(PG,want);const pg=PG[pi];
   onkey=null;onresize=null;CUR={deck:s.deck||null,tot:s.nsl||deckTot(s.deck),multi:!s.deck&&JSON.stringify(s.blocks).includes('class=\\"slx')};if(MODO()==="livro")return livro(cid,bi,pi,c,D,s,PG);
   document.body.classList.remove("bookmode");
   DOC={tot:{}};if(s.deck&&s.nsl)DOC.tot[s.deck]=s.nsl;
@@ -1009,7 +1009,7 @@ async function aula(cid,bi,pi){const c=CAT(cid);if(!c)return home();const D=awai
   slRefs(app);
   $("lida").onclick=()=>{if(LIDAS[s.id])delete LIDAS[s.id];else LIDAS[s.id]=Date.now();try{localStorage.setItem(LS("lidas"),JSON.stringify(LIDAS))}catch(e){}
     $("lida").setAttribute("aria-pressed",!!LIDAS[s.id]);$("lida").textContent=LIDAS[s.id]?"✓ Lida":"Marcar a aula como lida"};
-  window.scrollTo(0,0);ladoApply()}
+  window.scrollTo(0,0);{const k=pg.raw.indexOf(want);if(k>0){const t=pg.titles[k],e=[...app.querySelectorAll("h2")].find(x=>x.textContent.trim()===String(t).trim());if(e)setTimeout(()=>e.scrollIntoView({block:"start"}),80)}}ladoApply()}   /*30/11: QR do caderno rola até a seção pedida*/
 
 async function fontes(cid,bi){document.body.classList.remove("bookmode");onkey=null;onresize=null;const c=CAT(cid);if(!c)return home();const D=await need(c);const s=D.sections[bi];if(!s)return home();
   const seen=new Set(),R=[];const add=(t,u)=>{if(!u||seen.has(u))return;seen.add(u);R.push([t,u])};
